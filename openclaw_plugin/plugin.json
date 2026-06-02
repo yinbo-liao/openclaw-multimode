@@ -1,0 +1,73 @@
+{
+  "name": "multimodal-processor",
+  "version": "1.0.0",
+  "description": "Speech-to-Text, Image OCR (PaddleOCR), and Daily Conversation Summary skill for OpenClawAI",
+  "author": "",
+  "license": "MIT",
+  "entryPoint": "index.js",
+  "runtime": "node",
+  "permissions": ["file-system", "network"],
+  "healthCheck": {
+    "enabled": true,
+    "endpoint": "/health"
+  },
+  "timeout": 300,
+  "maxRetries": 3,
+  "rateLimit": {
+    "requestsPerMinute": 60,
+    "burstSize": 10
+  },
+  "maxConcurrent": 4,
+  "commands": [
+    {
+      "name": "transcribe",
+      "description": "Transcribe audio to text using Whisper",
+      "usage": "/transcribe [audio_file] [language?]",
+      "examples": ["/transcribe meeting.mp3", "/transcribe interview.wav en"]
+    },
+    {
+      "name": "ocr",
+      "description": "Extract text from images using PaddleOCR",
+      "usage": "/ocr [image_file] [provider?] [lang?]",
+      "examples": [
+        "/ocr document.png",
+        "/ocr scan.jpg paddleocr",
+        "/ocr menu.jpg paddleocr en"
+      ]
+    },
+    {
+      "name": "summary",
+      "description": "Summarize daily conversations",
+      "usage": "/summary [YYYY-MM-DD?] [format?]",
+      "examples": ["/summary", "/summary 2024-06-01", "/summary 2024-06-01 markdown"]
+    }
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "whisperMode": {
+        "type": "string",
+        "enum": ["api", "local"],
+        "default": "api"
+      },
+      "ocrProvider": {
+        "type": "string",
+        "enum": ["paddleocr", "gpt4o", "tesseract"],
+        "default": "paddleocr"
+      },
+      "paddleocrLang": {
+        "type": "string",
+        "enum": ["ch", "en", "japan", "korean", "chinese_cht"],
+        "default": "ch"
+      },
+      "paddleocrUseGpu": {
+        "type": "boolean",
+        "default": false
+      },
+      "openaiApiKey": {
+        "type": "string",
+        "format": "password"
+      }
+    }
+  }
+}

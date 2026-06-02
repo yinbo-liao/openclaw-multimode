@@ -1,0 +1,78 @@
+# Structured JSON logging configuration for OpenClawAI Multimodal Skill
+#
+# Uses python-json-logger for structured output.
+# Every log line includes: timestamp, level, logger, correlation_id, message, module, function.
+#
+# To enable: call logging.config.dictConfig() with this config at app startup.
+
+version: 1
+disable_existing_loggers: false
+
+formatters:
+  json:
+    (): pythonjsonlogger.jsonlogger.JsonFormatter
+    format: "%(asctime)s %(levelname)s %(name)s %(correlation_id)s %(module)s %(funcName)s %(message)s"
+    rename_fields:
+      asctime: timestamp
+      levelname: level
+      name: logger
+
+  console:
+    format: "[%(asctime)s] %(levelname)-8s %(name)s | %(message)s"
+
+handlers:
+  console_json:
+    class: logging.StreamHandler
+    level: INFO
+    formatter: json
+    stream: ext://sys.stdout
+
+  console_text:
+    class: logging.StreamHandler
+    level: DEBUG
+    formatter: console
+    stream: ext://sys.stdout
+
+loggers:
+  # Root logger
+  root:
+    level: INFO
+    handlers: [console_json]
+
+  # Application loggers
+  config:
+    level: INFO
+    propagate: false
+
+  core.security:
+    level: WARNING
+    propagate: false
+    handlers: [console_json]
+
+  core.middleware:
+    level: INFO
+    propagate: false
+
+  tools.ocr_tool:
+    level: INFO
+    propagate: false
+
+  tools.whisper_tool:
+    level: INFO
+    propagate: false
+
+  tools.memory_tool:
+    level: INFO
+    propagate: false
+
+  storage.database:
+    level: INFO
+    propagate: false
+
+  pipelines.langgraph_pipeline:
+    level: INFO
+    propagate: false
+
+  openclaw_plugin.bridge:
+    level: INFO
+    propagate: false

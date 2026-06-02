@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+  # GPU Production Service (primary)
+  openclaw-multimodal-gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    runtime: nvidia
+    container_name: openclaw-multimodal-gpu
+    restart: unless-stopped
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - CUDA_VISIBLE_DEVICES=0
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_API_KEY_2=${OPENAI_API_KEY_2:-}
+      - OPENAI_API_KEY_3=${OPENAI_API_KEY_3:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - PADDLEOCR_USE_GPU=true
+      - PADDLEOCR_USE_TENSORRT=true
+      - PADDLEOCR_LANG=${PADDLEOCR_LANG:-ch}
+      - DATABASE_URL=sqlite+aiosqlite:///app/data/openclaw_memory.db
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - REQUEST_TIMEOUT_SECONDS=${REQUEST_TIMEOUT_SECONDS:-300}
+      - RATE_LIMIT_REQUESTS_PER_MINUTE=${RATE_LIMIT_REQUESTS_PER_MINUTE:-60}
+      - DEBUG=false
+    volumes:
+      - ./data:/app/data
+      - ./models:/root/.paddleocr
+      - ./uploads:/app/uploads
+    ports:
+      - "8000:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import asyncio; from storage.database import db_manager; asyncio.run(db_manager.health_check())"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # CPU Fallback Service
+  openclaw-multimodal-cpu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: openclaw-multimodal-cpu
+    restart: unless-stopped
+    profiles:
+      - cpu
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_API_KEY_2=${OPENAI_API_KEY_2:-}
+      - OPENAI_API_KEY_3=${OPENAI_API_KEY_3:-}
+      - PADDLEOCR_USE_GPU=false
+      - PADDLEOCR_ENABLE_MKLDNN=true
+      - PADDLEOCR_LANG=${PADDLEOCR_LANG:-ch}
+      - DATABASE_URL=sqlite+aiosqlite:///app/data/openclaw_memory.db
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - DEBUG=false
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import asyncio; from storage.database import db_manager; asyncio.run(db_manager.health_check())"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  default:
+    name: openclaw-multimodal-net

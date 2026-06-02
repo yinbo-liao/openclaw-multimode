@@ -1,0 +1,23 @@
+{
+  "name": "openclaw-multimodal-skill",
+  "version": "1.0.0",
+  "description": "Speech-to-Text, Image OCR (PaddleOCR), and Daily Conversation Summary skill for OpenClawAI",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "watch": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.4.0"
+  },
+  "devDependencies": {},
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
